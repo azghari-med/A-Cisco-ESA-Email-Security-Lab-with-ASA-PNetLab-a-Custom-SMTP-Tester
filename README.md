@@ -1,42 +1,32 @@
 # 🔐 Cisco ESA Lab — SMTP Tester
 
-> A complete lab environment to test and practice \\\\\\\\\\\\\\\*\\\\\\\\\\\\\\\*Cisco Email Security Appliance (ESA)\\\\\\\\\\\\\\\*\\\\\\\\\\\\\\\* defenses.
-> Built for \\\\\\\\\\\\\\\*\\\\\\\\\\\\\\\*CCNP Security SCOR 350-701\\\\\\\\\\\\\\\*\\\\\\\\\\\\\\\* study.
+A complete lab environment to test and practice Cisco Email Security Appliance (ESA) defenses.
 
 \---
+📌 Lab Topology
+```text
+        OUTSIDE — VMnet8                          INSIDE — VMnet1
+        192.168.244.0/24                          192.168.81.0/24
 
-## 📌 Lab Topology
+  +-------------------+                       +-------------------+
+  |   Kali  (eth0)    |                       |     Cisco ESA     |
+  |   SMTP sender     |                       |   192.168.81.99   |
+  |  192.168.244.142  |                       +---------+---------+
+  +---------+---------+                                 |
+            |                                           | delivers clean mail
+            |  sends SMTP to 192.168.244.99 (NAT)       v
+            v                                 +-------------------+
+  +-------------------+    inside .81.100     |   Kali  (eth1)    |
+  |        ASA        |---------------------->|   MailHog inbox   |
+  | out 192.168.244.225                       |  192.168.81.206   |
+  | in  192.168.81.100   crosses firewall     +-------------------+
+  +-------------------+
 
-`
-OUTSIDE (VMnet8)          INSIDE (VMnet1)
-192.168.144.0/24          192.168.81.0/24
-──────────────────────────────────────────────────────────
-┌───────────────┐                     ┌──────────────┐
-│  **Kali eth0**    │                     │   **Cisco ESA**  │
-│ sender side   │                     │ 192.168.81.99│
-│192.168.244.142│                     └──────┬───────┘
-└──────┬────────┘                            │
-│                                     │ delivers
-▼ SMTP                                ▼
-
-&#x20;  
-┌──────────────┐    inside .81.100     ┌───────────────┐
-│     **ASA**      │ ◄───────────────────  │  Kali eth1    │
-│out .244.200  │  crosses Firewall     │ **MailHog Inbox** │
-│in  .81.100   │ ───────────────────►  │192.168.81.206 │
-└──────────────┘                       └───────────────┘
-
-
-
-### &#x20;          **VMWARE**
-
-──────────────────────────────────────────────────────────
 
 ```
 
-Kali uses \\\\\\\*\\\\\\\*two NICs\\\\\\\*\\\\\\\* — one on the outside (sender) and one on the inside (MailHog inbox).
+Kali uses two NICs — one on the outside (sender) and one on the inside (MailHog inbox).
 
-\\\\\\\\---
 
 ## 📁 Project Structure
 
@@ -172,7 +162,7 @@ sudo \\\\\\\~/go/bin/MailHog -smtp-bind-addr 0.0.0.0:25 \\\\\\\&
 
 🌐 Open inbox: `http://127.0.0.1:8025`
 
-> Note: MailHog defaults to SMTP port \\\\\\\\\\\\\\\*\\\\\\\\\\\\\\\*1025\\\\\\\\\\\\\\\*\\\\\\\\\\\\\\\*. The flag above forces port \\\\\\\\\\\\\\\*\\\\\\\\\\\\\\\*25\\\\\\\\\\\\\\\*\\\\\\\\\\\\\\\* to match the rest of the lab.
+> Note: MailHog defaults to SMTP port. The flag above forces port to match the rest of the lab.
 
 \---
 
@@ -216,7 +206,7 @@ access-list INSIDE\\\\\\\\\\\\\\\_OUT extended permit tcp host 192.168.81.99 any
 access-group INSIDE\\\\\\\\\\\\\\\_OUT in interface inside
 ```
 
-> ASA 8.3+ uses the \\\\\\\\\\\\\\\*\\\\\\\\\\\\\\\*real\\\\\\\\\\\\\\\*\\\\\\\\\\\\\\\* ESA IP (192.168.81.99) in the ACL, not the NAT address — already correct above.
+> ASA 8.3+ uses the  ESA IP (192.168.81.99) in the ACL, not the NAT address — already correct above.
 
 \---
 
