@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ESA Lab SMTP Tester</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f0f2f5;color:#222;font-size:14px}
+.header{background:#003087;color:white;padding:12px 24px;display:flex;align-items:center;gap:12px}
+.header h1{font-size:18px;font-weight:600}
+.header span{font-size:12px;opacity:0.7;background:rgba(255,255,255,0.15);padding:3px 10px;border-radius:20px}
+.container{max-width:1100px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:white;border-radius:8px;padding:16px;border:1px solid #e0e0e0}
+.card h2{font-size:13px;font-weight:600;color:#003087;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #eee;text-transform:uppercase;letter-spacing:0.5px}
+.full{grid-column:1/-1}
+label{display:block;font-size:11px;color:#666;margin-bottom:4px;margin-top:10px}
+input,select,textarea{width:100%;padding:7px 10px;border:1px solid #ccc;border-radius:5px;font-size:13px;font-family:Arial,sans-serif}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#003087}
+textarea{resize:vertical;font-family:monospace;font-size:12px}
+.row{display:grid;gap:10px}
+.row-2{grid-template-columns:1fr 1fr}
+.row-3{grid-template-columns:2fr 1fr 1fr}
+.btn{padding:8px 16px;border-radius:5px;font-size:13px;cursor:pointer;border:1px solid #ccc;background:white;color:#222;font-family:Arial}
+.btn:hover{background:#f5f5f5}
+.btn-primary{background:#003087;color:white;border-color:#003087}
+.btn-primary:hover{background:#002070}
+.btn-danger{color:#c00;border-color:#fcc}
+.btn-danger:hover{background:#fff0f0}
+.btn-green{background:#1a7a40;color:white;border-color:#1a7a40}
+.btn-orange{background:#e87722;color:white;border-color:#e87722}
+.btn:disabled{opacity:0.4;cursor:not-allowed}
+.toolbar{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.spacer{flex:1}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat{background:#f5f7fb;border-radius:6px;padding:10px;text-align:center;border:1px solid #e8ecf4}
+.stat-val{font-size:26px;font-weight:600;color:#003087}
+.stat-val.green{color:#1a7a40}
+.stat-val.red{color:#c00}
+.stat-val.amber{color:#b06000}
+.stat-lbl{font-size:11px;color:#888;margin-top:2px}
+.log{background:#1e1e1e;color:#d4d4d4;border-radius:6px;padding:12px;font-family:monospace;font-size:12px;line-height:1.8;height:300px;overflow-y:auto}
+.log .ok{color:#4ec94e}
+.log .err{color:#f44}
+.log .warn{color:#ffb84d}
+.log .info{color:#8ab4f8}
+.log .time{color:#666;margin-right:8px}
+.prog-bar{height:6px;background:#e0e0e0;border-radius:3px;overflow:hidden;margin:8px 0}
+.prog-fill{height:100%;background:#003087;transition:width 0.3s;border-radius:3px}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600}
+.badge-pending{background:#f0f0f0;color:#888}
+.badge-sent{background:#e6f4ec;color:#1a7a40}
+.badge-bounce{background:#fce8e8;color:#c00}
+.badge-error{background:#fff3e0;color:#b06000}
+.results-table{width:100%;border-collapse:collapse;font-size:12px;max-height:250px;display:block;overflow-y:auto}
+.results-table th{background:#f5f7fb;padding:6px 10px;text-align:left;font-weight:600;color:#555;position:sticky;top:0;border-bottom:1px solid #e0e0e0}
+.results-table td{padding:6px 10px;border-bottom:1px solid #f0f0f0}
+.results-table tr:hover td{background:#fafafa}
+.hdr-row{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-bottom:8px;align-items:center}
+.email-list-area{max-height:220px;overflow-y:auto;border:1px solid #e0e0e0;border-radius:5px;font-size:12px}
+.email-row{display:flex;align-items:center;justify-content:space-between;padding:5px 10px;border-bottom:1px solid #f0f0f0}
+.email-row:nth-child(even){background:#fafafa}
+.conn-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 12px;border-radius:20px;background:#f0f0f0}
+.conn-status.ok{background:#e6f4ec;color:#1a7a40}
+.conn-status.err{background:#fce8e8;color:#c00}
+.dot{width:8px;height:8px;border-radius:50%;background:#ccc;display:inline-block}
+.dot.ok{background:#1a7a40}
+.dot.err{background:#c00}
+.tabs{display:flex;gap:0;border-bottom:2px solid #e0e0e0;margin-bottom:16px}
+.tab{padding:8px 16px;font-size:13px;cursor:pointer;border:none;background:none;color:#888;border-bottom:2px solid transparent;margin-bottom:-2px}
+.tab.active{color:#003087;border-bottom:2px solid #003087;font-weight:600}
+.template-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>ESA Lab SMTP Tester</h1>
+  <span>CCNP Security Lab Tool</span>
+  <div style="flex:1"></div>
+  <div id="conn-status" class="conn-status"><span class="dot"></span> Not tested</div>
+</div>
+
+<div class="container">
+
+  <!-- LEFT COLUMN -->
+  <div>
+    <!-- SMTP Config -->
+    <div class="card">
+      <h2>SMTP Configuration</h2>
+      <div class="row row-3">
+        <div>
+          <label>ESA IP Address</label>
+          <input id="smtp-host" value="192.168.81.50"/>
+        </div>
+        <div>
+          <label>Port</label>
+          <input id="smtp-port" value="25" type="number"/>
+        </div>
+        <div>
+          <label>Auth</label>
+          <select id="smtp-auth">
+            <option value="none">None</option>
+            <option value="plain">PLAIN</option>
+            <option value="login">LOGIN</option>
+          </select>
+        </div>
+      </div>
+      <div class="row row-2" id="auth-fields" style="display:none">
+        <div>
+          <label>Username</label>
+          <input id="smtp-user" placeholder="admin"/>
+        </div>
+        <div>
+          <label>Password</label>
+          <input id="smtp-pass" type="password" placeholder="••••••"/>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn" onclick="testConnection()">Test connection</button>
+      </div>
+    </div>
+
+    <!-- Sender -->
+    <div class="card" style="margin-top:16px">
+      <h2>Sender Details</h2>
+      <div class="row row-2">
+        <div>
+          <label>From address (MAIL FROM)</label>
+          <input id="from-addr" value="test@gmail.com"/>
+        </div>
+        <div>
+          <label>From name</label>
+          <input id="from-name" value="Test Sender"/>
+        </div>
+      </div>
+      <div>
+        <label>Subject</label>
+        <input id="subject" value="ESA Lab Test Email"/>
+      </div>
+      <div>
+        <label>HTML Body</label>
+        <textarea id="body" rows="10">&lt;html&gt;
+&lt;body style="font-family:Arial;padding:20px"&gt;
+  &lt;h2 style="color:#003087"&gt;ESA Lab Test&lt;/h2&gt;
+  &lt;p&gt;Hello, this is a test email from the ESA lab tester.&lt;/p&gt;
+  &lt;p&gt;Testing: &lt;strong&gt;Anti-Spam | HAT | RAT | AV&lt;/strong&gt;&lt;/p&gt;
+  &lt;hr/&gt;
+  &lt;p style="font-size:11px;color:#888"&gt;ESA Lab Tool&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;</textarea>
+      </div>
+      <div class="template-btns">
+        <button class="btn btn-orange" onclick="loadTemplate('spam')">Load spam test</button>
+        <button class="btn btn-danger" onclick="loadTemplate('phish')">Load phishing test</button>
+        <button class="btn" onclick="loadTemplate('clean')">Load clean email</button>
+        <button class="btn" onclick="loadTemplate('dlp')">Load DLP test</button>
+      </div>
+    </div>
+
+    <!-- Custom Headers -->
+    <div class="card" style="margin-top:16px">
+      <h2>Custom Headers</h2>
+      <div id="headers-list"></div>
+      <button class="btn" onclick="addHeader()" style="margin-top:8px">+ Add header</button>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div>
+    <!-- Email List -->
+    <div class="card">
+      <h2>Recipient List</h2>
+      <label>Paste emails (one per line or comma separated)</label>
+      <textarea id="email-input" rows="4" placeholder="john@acme.com&#10;admin@acme.com&#10;test@lab.local&#10;user1@yourdomain.com"></textarea>
+      <div class="toolbar">
+        <button class="btn btn-primary" onclick="addEmails()">Add to list</button>
+        <button class="btn" onclick="loadSampleList()">Load sample list</button>
+        <div class="spacer"></div>
+        <button class="btn btn-danger" onclick="clearList()">Clear all</button>
+      </div>
+      <div style="margin-top:12px" id="email-list-container">
+        <div style="text-align:center;padding:20px;color:#aaa;font-size:12px">No emails added yet</div>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:#888" id="list-summary"></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="card" style="margin-top:16px">
+      <h2>Send Progress</h2>
+      <div class="stats">
+        <div class="stat"><div class="stat-val" id="r-total">0</div><div class="stat-lbl">Total</div></div>
+        <div class="stat"><div class="stat-val green" id="r-sent">0</div><div class="stat-lbl">Delivered</div></div>
+        <div class="stat"><div class="stat-val red" id="r-bounce">0</div><div class="stat-lbl">Bounced</div></div>
+        <div class="stat"><div class="stat-val amber" id="r-pend">0</div><div class="stat-lbl">Pending</div></div>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="prog" style="width:0%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:#888;margin-bottom:12px">
+        <span id="prog-label">Ready</span>
+        <span id="prog-pct">0%</span>
+      </div>
+      <div class="toolbar">
+        <button class="btn btn-primary" id="send-btn" onclick="startSend()">Send all</button>
+        <button class="btn" id="pause-btn" onclick="pauseSend()" style="display:none">Pause</button>
+        <button class="btn" id="resume-btn" onclick="resumeSend()" style="display:none">Resume</button>
+        <button class="btn btn-danger" id="stop-btn" onclick="stopSend()" style="display:none">Stop</button>
+        <div class="spacer"></div>
+        <button class="btn" onclick="exportResults()">Export CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SMTP LOG (full width) -->
+  <div class="card full">
+    <h2 style="display:flex;justify-content:space-between">
+      <span>Live SMTP Log</span>
+      <button class="btn btn-danger" onclick="clearLog()" style="font-size:11px;padding:3px 10px">Clear</button>
+    </h2>
+    <div class="log" id="smtp-log">
+      <span class="time">--:--:--</span><span class="info">› Waiting to send...</span>
+    </div>
+  </div>
+
+  <!-- Results Table (full width) -->
+  <div class="card full" id="results-card" style="display:none">
+    <h2>Delivery Results</h2>
+    <table class="results-table">
+      <thead><tr>
+        <th>#</th><th>Email</th><th>Status</th><th>Code</th><th>Message</th>
+      </tr></thead>
+      <tbody id="results-tbody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+const API = 'http://localhost:5000/api';
+let emailList = [];
+let customHeaders = [];
+let statusInterval = null;
+let evtSource = null;
+
+// ── Auth fields toggle ───────────────────────────────────────────────────────
+document.getElementById('smtp-auth').addEventListener('change', function(){
+  document.getElementById('auth-fields').style.display = this.value==='none' ? 'none' : 'grid';
+});
+
+// ── Connection test ──────────────────────────────────────────────────────────
+async function testConnection(){
+  const el = document.getElementById('conn-status');
+  el.innerHTML = '<span class="dot"></span> Testing...';
+  el.className = 'conn-status';
+  try {
+    const r = await fetch(API+'/test-connection', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        smtp_host: document.getElementById('smtp-host').value,
+        smtp_port: document.getElementById('smtp-port').value,
+      })
+    });
+    const d = await r.json();
+    if(d.ok){
+      el.innerHTML = '<span class="dot ok"></span> Connected';
+      el.className = 'conn-status ok';
+      log('ok', 'Connection OK — '+d.banner);
+    } else {
+      el.innerHTML = '<span class="dot err"></span> Failed';
+      el.className = 'conn-status err';
+      log('err', 'Connection failed: '+d.error);
+    }
+  } catch(e){
+    el.innerHTML = '<span class="dot err"></span> No backend';
+    el.className = 'conn-status err';
+    log('err', 'Backend not running — start server.py first');
+  }
+}
+
+// ── Email list ───────────────────────────────────────────────────────────────
+function addEmails(){
+  const raw = document.getElementById('email-input').value;
+  const emails = raw.split(/[\n,;]+/).map(e=>e.trim().toLowerCase()).filter(e=>e&&e.includes('@'));
+  let added = 0;
+  emails.forEach(e=>{
+    if(!emailList.find(x=>x.email===e)){
+      emailList.push({email:e, status:'pending', code:null, msg:''});
+      added++;
+    }
+  });
+  document.getElementById('email-input').value='';
+  renderList();
+  log('info', `Added ${added} email(s) — total: ${emailList.length}`);
+}
+
+function loadSampleList(){
+  const samples = [
+    'john@acme.com','admin@acme.com','test@lab.local',
+    'user1@acme.com','user2@acme.com','helpdesk@acme.com',
+    'security@acme.com','noc@acme.com','support@acme.com','info@acme.com'
+  ];
+  samples.forEach(e=>{
+    if(!emailList.find(x=>x.email===e))
+      emailList.push({email:e,status:'pending',code:null,msg:''});
+  });
+  renderList();
+}
+
+function clearList(){
+  emailList=[];
+  renderList();
+}
+
+function renderList(){
+  const c = document.getElementById('email-list-container');
+  if(!emailList.length){
+    c.innerHTML='<div style="text-align:center;padding:20px;color:#aaa;font-size:12px">No emails added yet</div>';
+    document.getElementById('list-summary').textContent='';
+    return;
+  }
+  c.innerHTML = '<div class="email-list-area">'+
+    emailList.map((e,i)=>`<div class="email-row">
+      <span>${e.email}</span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="badge badge-${e.status}">${e.status}</span>
+        ${e.code ? `<span style="font-size:11px;color:#888">${e.code}</span>` : ''}
+        <button class="btn btn-danger" style="padding:2px 6px;font-size:11px" onclick="emailList.splice(${i},1);renderList()">×</button>
+      </div>
+    </div>`).join('')+'</div>';
+  document.getElementById('list-summary').textContent =
+    `${emailList.length} total · ${emailList.filter(e=>e.status==='sent').length} sent · `+
+    `${emailList.filter(e=>e.status==='bounce'||e.status==='error').length} failed`;
+}
+
+// ── Custom headers ───────────────────────────────────────────────────────────
+function addHeader(){
+  customHeaders.push({name:'X-Mailer',value:'ESA-Lab-Tester/1.0'});
+  renderHeaders();
+}
+function renderHeaders(){
+  const c = document.getElementById('headers-list');
+  if(!customHeaders.length){
+    c.innerHTML='<div style="font-size:12px;color:#aaa;padding:4px 0">No custom headers</div>';
+    return;
+  }
+  c.innerHTML = customHeaders.map((h,i)=>`
+    <div class="hdr-row">
+      <input value="${h.name}" onchange="customHeaders[${i}].name=this.value" placeholder="Header name"/>
+      <input value="${h.value}" onchange="customHeaders[${i}].value=this.value" placeholder="Value"/>
+      <button class="btn btn-danger" onclick="customHeaders.splice(${i},1);renderHeaders()">×</button>
+    </div>`).join('');
+}
+renderHeaders();
+
+// ── Templates ────────────────────────────────────────────────────────────────
+function loadTemplate(type){
+  const t = {
+    spam:{
+      from:'winner@free-prize-now.ru', name:'Prize Department',
+      subject:'FREE OFFER!!! WIN $1,000,000 URGENT CLICK NOW!!!',
+      body:`<html><body style="font-family:Arial;padding:20px;background:#fffbe6">
+<h1 style="color:red">URGENT: You WON $1,000,000!!!</h1>
+<p>Congratulations! You have been selected for a FREE PRIZE!</p>
+<p>Click <a href="http://evil-site.ru/claim">HERE NOW</a> to claim your prize!</p>
+<p>BUY NOW FREE OFFER LIMITED TIME WINNER CLICK HERE BEST PRICE GUARANTEED</p>
+<p>To unsubscribe click <a href="#">here</a></p>
+</body></html>`
+    },
+    phish:{
+      from:'support@micros0ft-help.ru', name:'Microsoft Support',
+      subject:'URGENT: Your Microsoft 365 account will be suspended',
+      body:`<html><body style="font-family:Arial;padding:30px;max-width:600px">
+<h2 style="color:#0078d4">Microsoft 365</h2>
+<p>Dear User,</p>
+<p>Your account password <strong>expires in 24 hours</strong>. Please verify your identity to avoid suspension.</p>
+<a href="http://evil-phish.ru/microsoft/reset" style="background:#0078d4;color:white;padding:12px 24px;text-decoration:none;border-radius:4px;display:inline-block;margin:16px 0">Verify Account Now</a>
+<p style="font-size:11px;color:#999">Microsoft Corporation · One Microsoft Way · Redmond WA 98052</p>
+</body></html>`
+    },
+    dlp:{
+      from:'employee@acme.com', name:'Employee Test',
+      subject:'Q4 Financial Report - CONFIDENTIAL',
+      body:`<html><body style="font-family:Arial;padding:20px">
+<h2>Q4 Financial Report</h2>
+<p>Please find the confidential financial data below:</p>
+<p>Credit Card: 4532-1234-5678-9012 | CVV: 123 | Exp: 12/26</p>
+<p>SSN: 123-45-6789</p>
+<p>Patient ID: MED-2024-001 | Diagnosis: Confidential</p>
+<p>This tests DLP policies for PCI-DSS and HIPAA data.</p>
+</body></html>`
+    },
+    clean:{
+      from:'newsletter@acme.com', name:'ACME Newsletter',
+      subject:'Monthly Newsletter — December 2024',
+      body:`<html><body style="font-family:Arial;padding:20px;max-width:600px">
+<h2 style="color:#003087">ACME Monthly Newsletter</h2>
+<p>Hello Team,</p>
+<p>Here is a summary of this month's highlights:</p>
+<ul>
+<li>New product launch scheduled for Q1</li>
+<li>Team building event on December 15</li>
+<li>Office closed December 25-26</li>
+</ul>
+<p>Best regards,<br/>The ACME Team</p>
+</body></html>`
+    }
+  };
+  const tmpl = t[type];
+  document.getElementById('from-addr').value = tmpl.from;
+  document.getElementById('from-name').value = tmpl.name;
+  document.getElementById('subject').value   = tmpl.subject;
+  document.getElementById('body').value      = tmpl.body;
+  log('warn', `Loaded ${type} template`);
+}
+
+// ── Send ─────────────────────────────────────────────────────────────────────
+async function startSend(){
+  if(!emailList.length){ alert('Add recipients first!'); return; }
+  document.getElementById('send-btn').disabled = true;
+  document.getElementById('pause-btn').style.display = '';
+  document.getElementById('stop-btn').style.display  = '';
+
+  // Build headers object
+  const hdrs = {};
+  customHeaders.forEach(h=>{ if(h.name) hdrs[h.name]=h.value; });
+
+  const payload = {
+    smtp_host: document.getElementById('smtp-host').value,
+    smtp_port: document.getElementById('smtp-port').value,
+    auth:      document.getElementById('smtp-auth').value,
+    username:  document.getElementById('smtp-user').value,
+    password:  document.getElementById('smtp-pass').value,
+    from_addr: document.getElementById('from-addr').value,
+    from_name: document.getElementById('from-name').value,
+    subject:   document.getElementById('subject').value,
+    body:      document.getElementById('body').value,
+    recipients: emailList.map(e=>e.email),
+    custom_headers: hdrs,
+  };
+
+  try {
+    await fetch(API+'/send', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+  } catch(e){
+    log('err','Backend not running — start server.py first!');
+    document.getElementById('send-btn').disabled = false;
+    return;
+  }
+
+  // Start SSE log stream
+  if(evtSource) evtSource.close();
+  evtSource = new EventSource(API+'/logs');
+  evtSource.onmessage = e => {
+    const d = JSON.parse(e.data);
+    log(d.level, d.msg, d.time);
+  };
+
+  // Poll status
+  statusInterval = setInterval(async ()=>{
+    try {
+      const r = await fetch(API+'/status');
+      const s = await r.json();
+      updateStats(s);
+      if(!s.running){
+        clearInterval(statusInterval);
+        if(evtSource) evtSource.close();
+        document.getElementById('send-btn').disabled = false;
+        document.getElementById('pause-btn').style.display  = 'none';
+        document.getElementById('resume-btn').style.display = 'none';
+        document.getElementById('stop-btn').style.display   = 'none';
+        document.getElementById('prog-label').textContent   = 'Complete';
+        showResultsTable(s.results);
+      }
+    } catch(e){}
+  }, 800);
+}
+
+function updateStats(s){
+  document.getElementById('r-total').textContent  = s.total;
+  document.getElementById('r-sent').textContent   = s.sent;
+  document.getElementById('r-bounce').textContent = s.bounce;
+  document.getElementById('r-pend').textContent   = s.pending;
+  const done = s.sent + s.bounce;
+  const pct  = s.total ? Math.round((done/s.total)*100) : 0;
+  document.getElementById('prog').style.width      = pct+'%';
+  document.getElementById('prog-pct').textContent  = pct+'%';
+  document.getElementById('prog-label').textContent= `Sending ${done}/${s.total}`;
+
+  // sync local list status
+  if(s.results) s.results.forEach((r,i)=>{
+    if(emailList[i]) emailList[i].status = r.status;
+  });
+  renderList();
+}
+
+function showResultsTable(results){
+  if(!results||!results.length) return;
+  document.getElementById('results-card').style.display='';
+  const tbody = document.getElementById('results-tbody');
+  tbody.innerHTML = results.map((r,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td>${r.email}</td>
+      <td><span class="badge badge-${r.status}">${r.status}</span></td>
+      <td>${r.code||'—'}</td>
+      <td style="color:#666;font-size:11px">${r.msg||'—'}</td>
+    </tr>`).join('');
+}
+
+async function pauseSend(){
+  await fetch(API+'/pause',{method:'POST'});
+  document.getElementById('pause-btn').style.display  = 'none';
+  document.getElementById('resume-btn').style.display = '';
+}
+async function resumeSend(){
+  await fetch(API+'/resume',{method:'POST'});
+  document.getElementById('pause-btn').style.display  = '';
+  document.getElementById('resume-btn').style.display = 'none';
+}
+async function stopSend(){
+  await fetch(API+'/stop',{method:'POST'});
+}
+
+// ── Log ──────────────────────────────────────────────────────────────────────
+function log(level, msg, time){
+  const l = document.getElementById('smtp-log');
+  const t = time||new Date().toTimeString().slice(0,8);
+  const cls = level==='ok'?'ok':level==='err'?'err':level==='warn'?'warn':'info';
+  const icon= level==='ok'?'✓':level==='err'?'✗':level==='warn'?'⚠':'›';
+  l.innerHTML += `<div><span class="time">${t}</span><span class="${cls}">${icon} ${msg}</span></div>`;
+  l.scrollTop = l.scrollHeight;
+}
+function clearLog(){ document.getElementById('smtp-log').innerHTML=''; }
+
+// ── Export CSV ───────────────────────────────────────────────────────────────
+async function exportResults(){
+  let rows = [['Email','Status','Code','Message']];
+  try {
+    const r = await fetch(API+'/status');
+    const s = await r.json();
+    s.results.forEach(r=>rows.push([r.email,r.status,r.code||'',r.msg||'']));
+  } catch(e){
+    emailList.forEach(e=>rows.push([e.email,e.status,'','']));
+  }
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download = 'esa_results.csv';
+  a.click();
+}
+</script>
+</body>
+</html>
